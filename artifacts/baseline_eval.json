@@ -1,0 +1,2 @@
+{"prompt": "In model.py, insert lr = 0.001 at line 12", "output": "```python\nlr = 0.001\n```"}
+{"prompt": "In server.py, replace port at line 19 with 8000", "output": "port = 8000"}
