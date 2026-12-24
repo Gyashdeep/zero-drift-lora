@@ -5,5 +5,12 @@
     "passed": true,
     "repaired_passed": true,
     "error": null
+  },
+  {
+    "prompt": "Add bounds guard",
+    "output": "{\"patch\": \"if idx < len(arr): return arr[idx]\"}",
+    "passed": true,
+    "repaired_passed": true,
+    "error": null
   }
 ]
