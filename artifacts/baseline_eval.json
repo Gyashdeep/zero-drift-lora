@@ -5,5 +5,12 @@
     "passed": false,
     "repaired_passed": false,
     "error": "invalid json"
+  },
+  {
+    "prompt": "Add bounds guard",
+    "output": "```python\nif idx < len(arr): return arr[idx]\n```",
+    "passed": false,
+    "repaired_passed": false,
+    "error": "invalid json"
   }
 ]
