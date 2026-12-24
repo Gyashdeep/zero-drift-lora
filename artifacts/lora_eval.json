@@ -1,0 +1,2 @@
+{"prompt": "In model.py, insert lr = 0.001 at line 12", "output": "{\"file_path\": \"model.py\", \"operation\": \"insert\", \"line_start\": 12, \"replacement\": \"lr = 0.001\\n\"}"}
+{"prompt": "In server.py, replace port at line 19 with 8000", "output": "{\"file_path\": \"server.py\", \"operation\": \"replace\", \"line_start\": 19, \"replacement\": \"port = 8000\"}"}
