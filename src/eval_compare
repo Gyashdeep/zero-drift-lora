@@ -1,0 +1,33 @@
+import json
+from pathlib import Path
+from src.schema import verify_output
+
+def score_rows(rows):
+    out = []
+    for r in rows:
+        raw = r.get('output', '')
+        strict_ok, reason = verify_output(raw)
+        repaired_raw = raw.strip()
+        if not repaired_raw.startswith('{'):
+            repaired_raw = '{' + repaired_raw.lstrip('{')
+        repaired_ok, _ = verify_output(repaired_raw)
+        out.append({
+            'prompt': r.get('prompt', ''),
+            'output': raw,
+            'passed': strict_ok,
+            'repaired_passed': repaired_ok,
+            'error': None if strict_ok else reason,
+        })
+    return out
+
+def save_eval(in_path, out_path):
+    rows = [json.loads(line) for line in Path(in_path).read_text(encoding='utf-8').splitlines() if line.strip()]
+    scored = score_rows(rows)
+    Path(out_path).write_text(json.dumps(scored, indent=2), encoding='utf-8')
+    strict_n = sum(1 for x in scored if x['passed'])
+    rep_n = sum(1 for x in scored if x['repaired_passed'])
+    print(f'{out_path}: strict={strict_n}/{len(scored)}, repaired={rep_n}/{len(scored)}')
+
+if __name__ == '__main__':
+    save_eval('artifacts/raw_baseline.jsonl', 'artifacts/baseline_eval.json')
+    save_eval('artifacts/raw_lora.jsonl', 'artifacts/lora_eval.json')
