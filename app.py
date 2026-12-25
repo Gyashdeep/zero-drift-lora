@@ -1,32 +1,55 @@
 from __future__ import annotations
 
-import importlib
+import importlib.util
 import json
 import sys
+import types
 from pathlib import Path
 
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
+SRC = ROOT / "src"
 ARTIFACTS = ROOT / "artifacts"
 DATASET_PATH = ARTIFACTS / "dataset_1020.jsonl"
 BASE_PATH = ARTIFACTS / "baseline_eval.json"
 LORA_PATH = ARTIFACTS / "lora_eval.json"
 
 
+def _load_file_module(module_name: str, file_path: Path):
+    if not file_path.exists():
+        raise FileNotFoundError(f"Missing required file: {file_path}")
+    spec = importlib.util.spec_from_file_location(module_name, file_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load spec for {module_name} from {file_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def _load_runners():
-    make_data_mod = importlib.import_module("src.make_data")
-    eval_mod = importlib.import_module("src.eval_compare")
+    if "src" not in sys.modules:
+        pkg = types.ModuleType("src")
+        pkg.__path__ = [str(SRC)]
+        sys.modules["src"] = pkg
+
+    schema_mod = _load_file_module("src.schema", SRC / "schema.py")
+    sys.modules["schema"] = schema_mod
+    make_data_mod = _load_file_module("src.make_data", SRC / "make_data.py")
+    eval_mod = _load_file_module("src.eval_compare", SRC / "eval_compare.py")
     return make_data_mod.main, eval_mod.main
 
 
 st.set_page_config(page_title="Zero-Drift LoRA Benchmark", layout="wide")
 st.title("Zero-Drift LoRA — Schema Validation Benchmark")
 
-make_data, run_eval = _load_runners()
+try:
+    make_data, run_eval = _load_runners()
+except Exception as exc:
+    st.error(f"Startup import error: {type(exc).__name__}: {exc}")
+    st.write("Files in src/:", sorted(p.name for p in SRC.glob("*")) if SRC.exists() else "src/ missing")
+    st.stop()
 
 col_a, col_b = st.columns(2)
 with col_a:
