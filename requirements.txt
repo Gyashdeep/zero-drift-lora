@@ -1,3 +1,4 @@
 streamlit
 pydantic
 pandas
+jsonschema>=4.22.0
