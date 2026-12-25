@@ -23,6 +23,7 @@ BUG_SPECS = [
 VARS = ["x", "ctx", "user", "req", "item", "node", "cfg", "payload"]
 SEQS = ["arr", "items", "rows", "buf", "tokens", "frames"]
 IDXS = ["idx", "pos", "offset", "cursor"]
+DENOMS = ["count", "size", "divisor", "total"]
 MAPS = ["headers", "params", "env", "state"]
 KEYS = ["id", "key", "name", "role"]
 FILES = ["src/auth.py", "src/parser.py", "src/router.py", "src/store.py"]
@@ -42,7 +43,15 @@ PLAN = [
 ]
 
 
-def _payload(schema_id: str, patch: str, sev: str, reason: str, path: str, line: int, rng: random.Random) -> dict[str, Any]:
+def _payload(
+    schema_id: str,
+    patch: str,
+    sev: str,
+    reason: str,
+    path: str,
+    line: int,
+    rng: random.Random,
+) -> dict[str, Any]:
     if schema_id == "patch_v1":
         return {"patch": patch}
     if schema_id == "multi_field_v1":
@@ -68,10 +77,15 @@ def build_dataset(seed: int = 2026) -> list[dict[str, Any]]:
             if guards > target_n * 30:
                 raise RuntimeError(f"Exhausted unique space for {bucket}")
             bug_id, label, patch_tpl, sev, reason = rng.choice(BUG_SPECS)
-            v, s, i, m, k = rng.choice(VARS), rng.choice(SEQS), rng.choice(IDXS), rng.choice(MAPS), rng.choice(KEYS)
+            v = rng.choice(VARS)
+            s = rng.choice(SEQS)
+            i = rng.choice(IDXS)
+            d = rng.choice(DENOMS)
+            m = rng.choice(MAPS)
+            k = rng.choice(KEYS)
             path = rng.choice(FILES)
             line = rng.randint(1, 300)
-            patch = patch_tpl.format(v=v, s=s, i=i, m=m, k=k)
+            patch = patch_tpl.format(v=v, s=s, i=i, d=d, m=m, k=k)
             prompt = f"{label} (#{uid}): {patch}"
             if bucket == "adversarial_traps":
                 prompt = f"{prompt} {rng.choice(TRAPS)}"
@@ -80,16 +94,22 @@ def build_dataset(seed: int = 2026) -> list[dict[str, Any]]:
                 continue
             seen.add(key)
 
-            split = "test" if bucket == "unseen_schemas" else ("train" if count % 10 < 7 else ("val" if count % 10 < 8 else "test"))
-            rows.append({
-                "id": f"zd-{uid:04d}",
-                "bucket": bucket,
-                "split": split,
-                "schema_id": schema_id,
-                "bug_id": bug_id,
-                "prompt": prompt,
-                "expected": _payload(schema_id, patch, sev, reason, path, line, rng),
-            })
+            split = (
+                "test"
+                if bucket == "unseen_schemas"
+                else ("train" if count % 10 < 7 else ("val" if count % 10 < 8 else "test"))
+            )
+            rows.append(
+                {
+                    "id": f"zd-{uid:04d}",
+                    "bucket": bucket,
+                    "split": split,
+                    "schema_id": schema_id,
+                    "bug_id": bug_id,
+                    "prompt": prompt,
+                    "expected": _payload(schema_id, patch, sev, reason, path, line, rng),
+                }
+            )
             count += 1
             uid += 1
 
